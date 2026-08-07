@@ -13,6 +13,11 @@ DelayAfterOpeningChat   := 500   ; After pressing T
 DelayAfterPaste         := 250   ; After pressing Ctrl+V
 DelayAfterEnter         := 1750  ; Server processing time (keep this longest)
 
+; Give Minecraft a real key-down/key-up interval so hotbar changes register.
+DelayBetweenKeyEvents := 30
+KeyPressDuration      := 40
+SetKeyDelay DelayBetweenKeyEvents, KeyPressDuration
+
 ; How often to check whether Minecraft is active after it loses focus.
 MinecraftFocusCheckDelay := 100
 
@@ -112,7 +117,7 @@ StopMacro(UpdateUi := true) {
     ; If stopped between T and Enter, close the unfinished chat command so the
     ; next run can really begin by selecting slot 1.
     if ChatMayBeOpen && IsMinecraftActive()
-        SendInput "{Esc}"
+        SendEvent "{Esc}"
 
     ChatMayBeOpen := false
     CurrentSlot := 1
@@ -141,31 +146,31 @@ SellNextStep() {
 
     switch SequenceStep {
         case 1:
-            SendInput CurrentSlot
+            ; Braces force an explicit top-row number key event (for example,
+            ; {2}) instead of relying on implicit number-to-text conversion.
+            SendEvent "{" CurrentSlot "}"
             SequenceStep := 2
             ScheduleNextStep(DelayAfterSlotSelection)
 
         case 2:
             ChatMayBeOpen := true
-            SendInput "t"
+            SendEvent "t"
             SequenceStep := 3
             ScheduleNextStep(DelayAfterOpeningChat)
 
         case 3:
-            SendInput "^v"
+            SendEvent "^v"
             SequenceStep := 4
             ScheduleNextStep(DelayAfterPaste)
 
         case 4:
             ChatMayBeOpen := false
-            SendInput "{Enter}"
-            SequenceStep := 5
-            ScheduleNextStep(DelayAfterEnter)
-
-        case 5:
+            SendEvent "{Enter}"
+            soldSlot := CurrentSlot
             CurrentSlot := (CurrentSlot = 9) ? 1 : CurrentSlot + 1
             SequenceStep := 1
-            ScheduleNextStep(1)
+            SetUiStatus("WAITING ON SERVER", "Sold slot " soldSlot "; next is slot " CurrentSlot ".", "4FC3F7")
+            ScheduleNextStep(DelayAfterEnter)
     }
 }
 
