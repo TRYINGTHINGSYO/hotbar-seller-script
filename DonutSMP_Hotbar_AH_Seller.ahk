@@ -2,6 +2,20 @@
 #SingleInstance Force
 InstallKeybdHook
 
+; #SingleInstance only identifies one script path. A named Windows mutex also
+; blocks copies launched from different extracted/download folders.
+MacroMutexHandle := DllCall(
+    "CreateMutexW", "Ptr", 0, "Int", false,
+    "Str", "Local\DonutSMP_Hotbar_Seller_7C2051BB", "Ptr"
+)
+if !MacroMutexHandle || A_LastError = 183 {
+    if MacroMutexHandle
+        DllCall("CloseHandle", "Ptr", MacroMutexHandle)
+    MsgBox "Another Hotbar Seller copy is already running.`n`nClose its window before starting this copy.",
+        "DonutSMP Hotbar Seller", 48
+    ExitApp
+}
+
 ; DonutSMP hotbar Auction House seller
 ; -------------------------------------
 ; Copy a command such as /ah sell 50000 before starting this script.
@@ -306,8 +320,13 @@ ExitMacro(*) {
 }
 
 CleanupBeforeExit(*) {
-    global MacroRunning, ChatMayBeOpen
+    global MacroRunning, ChatMayBeOpen, MacroMutexHandle
 
     if MacroRunning || ChatMayBeOpen
         StopMacro(false)
+
+    if MacroMutexHandle {
+        DllCall("CloseHandle", "Ptr", MacroMutexHandle)
+        MacroMutexHandle := 0
+    }
 }

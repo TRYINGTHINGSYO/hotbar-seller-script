@@ -35,6 +35,7 @@ The shared build uses layout-independent virtual-key/scan-code pairs and holds e
 - Never clicks or moves the mouse.
 - Pauses if Minecraft loses focus.
 - Prevents duplicate selling loops.
+- Blocks duplicate copies even when they are launched from different extracted folders.
 - Shows Ready, Running, Paused, and Stopped status in its window.
 
 Timing values are clearly labeled near the top of `DonutSMP_Hotbar_AH_Seller.ahk`.
