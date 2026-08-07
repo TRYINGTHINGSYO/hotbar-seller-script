@@ -11,6 +11,8 @@ A portable AutoHotkey v2 macro that repeatedly sells all nine Minecraft hotbar s
 5. Focus Minecraft and press your saved toggle key to start.
 6. Press the same key again to stop. The next start begins at hotbar slot 1.
 
+Minecraft's nine hotbar keybinds must be set to the default top-row number keys `1` through `9`.
+
 The selected key is saved locally in `DonutSMP_Hotbar_AH_Seller.ini`. The file is created automatically and is not committed to Git.
 
 ## Fn+U keyboards
@@ -25,12 +27,15 @@ Most keyboards process Fn in firmware. When **Set Toggle Key** is waiting, press
 
 For each slot from 1 through 9, the macro sends the slot number, waits, sends `T`, waits, pastes with Ctrl+V, waits, and presses Enter. It returns to slot 1 after slot 9 and continues until stopped.
 
+The shared build uses layout-independent virtual-key/scan-code pairs and holds each hotbar key long enough for different PCs to register it. Its safe default waits 3000 ms after Enter before selecting the next slot and selling again.
+
 - Sends keyboard input only while Minecraft is active.
 - Supports Java Edition (`javaw.exe`) and Bedrock Edition (`Minecraft.Windows.exe`).
 - Never changes or clears the clipboard.
 - Never clicks or moves the mouse.
 - Pauses if Minecraft loses focus.
 - Prevents duplicate selling loops.
+- Blocks duplicate copies even when they are launched from different extracted folders.
 - Shows Ready, Running, Paused, and Stopped status in its window.
 
 Timing values are clearly labeled near the top of `DonutSMP_Hotbar_AH_Seller.ahk`.

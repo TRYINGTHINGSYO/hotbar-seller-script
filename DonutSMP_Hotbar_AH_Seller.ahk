@@ -2,20 +2,34 @@
 #SingleInstance Force
 InstallKeybdHook
 
+; #SingleInstance only identifies one script path. A named Windows mutex also
+; blocks copies launched from different extracted/download folders.
+MacroMutexHandle := DllCall(
+    "CreateMutexW", "Ptr", 0, "Int", false,
+    "Str", "Local\DonutSMP_Hotbar_Seller_7C2051BB", "Ptr"
+)
+if !MacroMutexHandle || A_LastError = 183 {
+    if MacroMutexHandle
+        DllCall("CloseHandle", "Ptr", MacroMutexHandle)
+    MsgBox "Another Hotbar Seller copy is already running.`n`nClose its window before starting this copy.",
+        "DonutSMP Hotbar Seller", 48
+    ExitApp
+}
+
 ; DonutSMP hotbar Auction House seller
 ; -------------------------------------
 ; Copy a command such as /ah sell 50000 before starting this script.
 ; The script only pastes the clipboard; it never reads, replaces, or clears it.
 
 ; ======================== EDITABLE TIMING ========================
-DelayAfterSlotSelection := 250   ; After pressing 1-9
-DelayAfterOpeningChat   := 500   ; After pressing T
-DelayAfterPaste         := 250   ; After pressing Ctrl+V
-DelayAfterEnter         := 1750  ; Server processing time (keep this longest)
+DelayAfterSlotSelection := 400   ; After pressing 1-9
+DelayAfterOpeningChat   := 650   ; After pressing T
+DelayAfterPaste         := 300   ; After pressing Ctrl+V
+DelayAfterEnter         := 3000  ; Server processing time (keep this longest)
 
 ; Give Minecraft a real key-down/key-up interval so hotbar changes register.
 DelayBetweenKeyEvents := 30
-KeyPressDuration      := 40
+KeyPressDuration      := 75
 SetKeyDelay DelayBetweenKeyEvents, KeyPressDuration
 
 ; How often to check whether Minecraft is active after it loses focus.
@@ -46,6 +60,14 @@ ChatMayBeOpen := false
 LastUiStatus := ""
 CapturedHotkey := ""
 
+; Physical top-row 1-9 keys. Supplying both virtual-key and scan-code values
+; avoids keyboard-layout and hardware differences between users.
+HotbarKeyCodes := [
+    "vk31sc002", "vk32sc003", "vk33sc004",
+    "vk34sc005", "vk35sc006", "vk36sc007",
+    "vk37sc008", "vk38sc009", "vk39sc00A"
+]
+
 try {
     Hotkey ToggleHotkey, ToggleMacro, "On"
 } catch as ErrorObject {
@@ -71,6 +93,8 @@ ToggleKeyLabel := StatusGui.AddText("xm y+16 w430 Center", "Saved toggle input: 
 
 StatusGui.SetFont("s9 Norm cC8C8C8", "Segoe UI")
 StatusGui.AddText("xm y+8 w430 Center", "The command must already be copied to your clipboard.")
+StatusGui.AddText("xm y+2 w430 Center", "Minecraft hotbar keybinds must be the default keys 1 through 9.")
+StatusGui.AddText("xm y+2 w430 Center", "Safe server delay: " DelayAfterEnter " ms between sell commands.")
 StatusGui.AddText("xm y+2 w430 Center", "Closing this window exits the macro.")
 
 StatusGui.SetFont("s9 Norm c000000", "Segoe UI")
@@ -146,9 +170,7 @@ SellNextStep() {
 
     switch SequenceStep {
         case 1:
-            ; Braces force an explicit top-row number key event (for example,
-            ; {2}) instead of relying on implicit number-to-text conversion.
-            SendEvent "{" CurrentSlot "}"
+            SendHotbarSlot(CurrentSlot)
             SequenceStep := 2
             ScheduleNextStep(DelayAfterSlotSelection)
 
@@ -172,6 +194,15 @@ SellNextStep() {
             SetUiStatus("WAITING ON SERVER", "Sold slot " soldSlot "; next is slot " CurrentSlot ".", "4FC3F7")
             ScheduleNextStep(DelayAfterEnter)
     }
+}
+
+SendHotbarSlot(SlotNumber) {
+    global HotbarKeyCodes, KeyPressDuration
+
+    keyCode := HotbarKeyCodes[SlotNumber]
+    SendEvent "{" keyCode " down}"
+    Sleep KeyPressDuration
+    SendEvent "{" keyCode " up}"
 }
 
 ScheduleNextStep(DelayMilliseconds) {
@@ -289,8 +320,13 @@ ExitMacro(*) {
 }
 
 CleanupBeforeExit(*) {
-    global MacroRunning, ChatMayBeOpen
+    global MacroRunning, ChatMayBeOpen, MacroMutexHandle
 
     if MacroRunning || ChatMayBeOpen
         StopMacro(false)
+
+    if MacroMutexHandle {
+        DllCall("CloseHandle", "Ptr", MacroMutexHandle)
+        MacroMutexHandle := 0
+    }
 }
