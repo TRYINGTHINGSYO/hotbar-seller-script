@@ -1,19 +1,20 @@
 # Hotbar Seller Script
 
-A portable AutoHotkey v2 macro that repeatedly sells all nine Minecraft hotbar slots using a command already copied to the clipboard.
+A portable AutoHotkey v2 macro that repeatedly sells a selectable range of Minecraft hotbar slots using a command already copied to the clipboard.
 
 ## Run it
 
 1. Download or clone the entire repository.
 2. Double-click **`Run Hotbar Seller.bat`**. Do not open `AutoHotkey64.exe` by itself.
 3. In the window, click **Set Toggle Key**, then press Fn+U or another key you want to use.
-4. Copy a DonutSMP command such as `/ah sell 50000` to the clipboard.
-5. Focus Minecraft and press your saved toggle key to start.
-6. Press the same key again to stop. The next start begins at hotbar slot 1.
+4. Choose the hotbar range to sell. Select **Slot 1 only** for just slot 1, or choose a range such as **Slots 1 through 5**.
+5. Copy a DonutSMP command such as `/ah sell 50000` to the clipboard.
+6. Focus Minecraft and press your saved toggle key to start.
+7. Press the same key again to stop. The next start begins at hotbar slot 1.
 
 Minecraft's nine hotbar keybinds must be set to the default top-row number keys `1` through `9`.
 
-The selected key is saved locally in `DonutSMP_Hotbar_AH_Seller.ini`. The file is created automatically and is not committed to Git.
+The selected key and hotbar range are saved locally in `DonutSMP_Hotbar_AH_Seller.ini`. The file is created automatically and is not committed to Git.
 
 ## Fn+U keyboards
 
@@ -25,7 +26,7 @@ Most keyboards process Fn in firmware. When **Set Toggle Key** is waiting, press
 
 ## Behavior
 
-For each slot from 1 through 9, the macro sends the slot number, waits, sends `T`, waits, pastes with Ctrl+V, waits, and presses Enter. It returns to slot 1 after slot 9 and continues until stopped.
+For each slot in the range selected in the UI, the macro sends the slot number, waits, sends `T`, waits, pastes with Ctrl+V, waits, and presses Enter. It returns to slot 1 after the last selected slot and continues until stopped.
 
 The shared build uses layout-independent virtual-key/scan-code pairs and holds each hotbar key long enough for different PCs to register it. Its safe default waits 3000 ms after Enter before selecting the next slot and selling again.
 

@@ -52,6 +52,16 @@ ToggleHotkey := IniRead(SettingsFile, "Settings", "ToggleHotkey", "F13")
 if RegExMatch(ToggleHotkey, "i)^(u|\*u|SC016)$")
     ToggleHotkey := "F13"
 
+SlotsToSell := IniRead(SettingsFile, "Settings", "SlotsToSell", "9")
+if !RegExMatch(SlotsToSell, "^[1-9]$")
+    SlotsToSell := 9
+else
+    SlotsToSell += 0
+
+SlotRangeOptions := []
+Loop 9
+    SlotRangeOptions.Push(A_Index = 1 ? "Slot 1 only" : "Slots 1 through " A_Index)
+
 ; ======================= INTERNAL STATE ==========================
 MacroRunning := false
 CurrentSlot := 1
@@ -97,6 +107,12 @@ StatusGui.AddText("xm y+2 w430 Center", "Minecraft hotbar keybinds must be the d
 StatusGui.AddText("xm y+2 w430 Center", "Safe server delay: " DelayAfterEnter " ms between sell commands.")
 StatusGui.AddText("xm y+2 w430 Center", "Closing this window exits the macro.")
 
+StatusGui.SetFont("s10 Norm cFFFFFF", "Segoe UI")
+StatusGui.AddText("xm y+18 w205 Right", "Hotbar range to sell:")
+StatusGui.SetFont("s10 Norm c000000", "Segoe UI")
+SlotRangeList := StatusGui.AddDropDownList("x+10 yp-3 w205 Choose" SlotsToSell, SlotRangeOptions)
+SlotRangeList.OnEvent("Change", SaveSlotRange)
+
 StatusGui.SetFont("s9 Norm c000000", "Segoe UI")
 SetKeyButton := StatusGui.AddButton("xm y+18 w205 h30", "Set Toggle Key")
 ExitButton := StatusGui.AddButton("x+20 yp w205 h30", "Stop and Exit")
@@ -110,7 +126,8 @@ StatusGui.Show("AutoSize Center")
 SetUiStatus("READY", "Focus Minecraft, then press " ToggleHotkey " to start.", "4FC3F7")
 
 ToggleMacro(*) {
-    global MacroRunning, CurrentSlot, SequenceStep, ChatMayBeOpen, ToggleHotkey
+    global MacroRunning, CurrentSlot, SequenceStep, ChatMayBeOpen
+    global ToggleHotkey, SlotsToSell, SlotRangeList
 
     ; The toggle only acts while Minecraft is the active window.
     if !IsMinecraftActive() {
@@ -128,12 +145,14 @@ ToggleMacro(*) {
     SequenceStep := 1
     ChatMayBeOpen := false
     MacroRunning := true
-    SetUiStatus("RUNNING", "Selling hotbar slot 1 of 9.", "5DDF72")
+    SlotRangeList.Enabled := false
+    SetUiStatus("RUNNING", "Selling hotbar slot 1 of " SlotsToSell ".", "5DDF72")
     SetTimer SellNextStep, -1
 }
 
 StopMacro(UpdateUi := true) {
-    global MacroRunning, CurrentSlot, SequenceStep, ChatMayBeOpen, ToggleHotkey
+    global MacroRunning, CurrentSlot, SequenceStep, ChatMayBeOpen
+    global ToggleHotkey, SlotRangeList
 
     MacroRunning := false
     SetTimer SellNextStep, 0
@@ -146,6 +165,7 @@ StopMacro(UpdateUi := true) {
     ChatMayBeOpen := false
     CurrentSlot := 1
     SequenceStep := 1
+    SlotRangeList.Enabled := true
 
     if UpdateUi
         SetUiStatus("STOPPED", "Press " ToggleHotkey " in Minecraft to restart at slot 1.", "FF7B72")
@@ -153,6 +173,7 @@ StopMacro(UpdateUi := true) {
 
 SellNextStep() {
     global MacroRunning, CurrentSlot, SequenceStep, ChatMayBeOpen
+    global SlotsToSell
     global DelayAfterSlotSelection, DelayAfterOpeningChat
     global DelayAfterPaste, DelayAfterEnter, MinecraftFocusCheckDelay
 
@@ -166,7 +187,7 @@ SellNextStep() {
         return
     }
 
-    SetUiStatus("RUNNING", "Selling hotbar slot " CurrentSlot " of 9.", "5DDF72")
+    SetUiStatus("RUNNING", "Selling hotbar slot " CurrentSlot " of " SlotsToSell ".", "5DDF72")
 
     switch SequenceStep {
         case 1:
@@ -189,7 +210,7 @@ SellNextStep() {
             ChatMayBeOpen := false
             SendEvent "{Enter}"
             soldSlot := CurrentSlot
-            CurrentSlot := (CurrentSlot = 9) ? 1 : CurrentSlot + 1
+            CurrentSlot := (CurrentSlot = SlotsToSell) ? 1 : CurrentSlot + 1
             SequenceStep := 1
             SetUiStatus("WAITING ON SERVER", "Sold slot " soldSlot "; next is slot " CurrentSlot ".", "4FC3F7")
             ScheduleNextStep(DelayAfterEnter)
@@ -229,6 +250,22 @@ SetUiStatus(StatusText, DetailText, Color) {
     StatusLabel.Text := StatusText
     StatusLabel.SetFont("c" Color)
     StatusDetail.Text := DetailText
+}
+
+SaveSlotRange(SlotRangeControl, *) {
+    global SlotsToSell, SettingsFile, ToggleHotkey
+
+    SlotsToSell := SlotRangeControl.Value
+    IniWrite SlotsToSell, SettingsFile, "Settings", "SlotsToSell"
+
+    rangeDescription := SlotsToSell = 1
+        ? "slot 1 only"
+        : "slots 1 through " SlotsToSell
+    SetUiStatus(
+        "RANGE SAVED",
+        "Will sell " rangeDescription ". Focus Minecraft and press " ToggleHotkey ".",
+        "5DDF72"
+    )
 }
 
 CaptureToggleKey(*) {
