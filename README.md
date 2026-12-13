@@ -1,5 +1,7 @@
 # Hotbar Seller Script
 
+Use only on servers that permit automation. Review the [AutoHotkey source](DonutSMP_Hotbar_AH_Seller.ahk) before running the bundled launcher.
+
 A portable AutoHotkey v2 macro that repeatedly sells a selectable range of Minecraft hotbar slots using a command already copied to the clipboard.
 
 ## Run it
@@ -44,3 +46,7 @@ Timing values are clearly labeled near the top of `DonutSMP_Hotbar_AH_Seller.ahk
 ## Included runtime
 
 AutoHotkey v2.0.26 32-bit and 64-bit runtimes are bundled so the project runs without a separate installation. AutoHotkey is third-party software distributed under its own license; see `AUTOHOTKEY-LICENSE.txt`.
+
+## Contributing
+
+Describe the keyboard layout, selected slots and expected pause or resume behavior. Test with a harmless clipboard string in a local text editor before using a server command. Submit script changes separately from third-party runtime files.
